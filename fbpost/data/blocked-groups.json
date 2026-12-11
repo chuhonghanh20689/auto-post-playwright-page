@@ -1858,5 +1858,143 @@
     "url": "https://www.facebook.com/groups/chonguoithanhhoa/",
     "reason": "Lỗi khi đăng bài: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[contenteditable=\"true\"][role=\"textbox\"]').last()\u001b[22m\n\u001b[2m    - locator resolved to <div tabindex=\"0\" role=\"textbox\" spellcheck=\"true\" contenteditable=\"true\" data-lexical-editor=\"true\" aria-label=\"Comment as Đảo Bánh Quy\" aria-placeholder=\"Comment as Đảo Bánh Quy\" data-interactable=\"|click||input||keydown|\" class=\"xzsf02u x1a2a7pz x1n2onr6 x14wi4xw notranslate\">…</div>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    50 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
     "blockedAt": "2026-12-09T02:59:34.317Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/743921263938878/",
+    "reason": "Lỗi khi đăng bài: page.waitForTimeout: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.387Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/820164802443055/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.436Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/3531035160375981/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.441Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/924572099376203/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.446Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/chohoankiemhanoi2930/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.451Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/358901477878126/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.489Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/1409922869098822/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.495Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/socolavalentine/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.500Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/1640820542993003/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.506Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/849039189546036/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.511Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/901343264522412/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.552Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/445253303511571/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.557Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/294756128313554/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.562Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/2598864906951070/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.568Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/679026199511865/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.572Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/757822548161940/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.586Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/527676548472113/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.617Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/812569199278132/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.622Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/niengrangconfession.vn/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.628Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/chohanoi2/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.632Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/390092024355647/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.639Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/3032857903645751/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.645Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/421764620329112/",
+    "reason": "Lỗi khi đăng bài: page.goto: Target page, context or browser has been closed",
+    "blockedAt": "2026-12-11T01:28:23.649Z"
   }
 ]
