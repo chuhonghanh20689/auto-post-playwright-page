@@ -21,7 +21,7 @@ const ai = new Groq({
 });
 
 const TOTAL_CAPTIONS = 25;
-const BATCH_SIZE = 2;
+const BATCH_SIZE = 2; // Giữ batch nhỏ; prompt đã được rút gọn để tránh vượt TPM.
 const MODEL = "openai/gpt-oss-120b";
 const MAX_RATE_LIMIT_RETRIES = 5;
 
@@ -425,7 +425,7 @@ const responseSchema = {
             type: "string",
 
             description:
-              "Caption Facebook tiếng Việt tự nhiên, dài vừa phải, có SEO nhưng không nhồi keyword."
+              "Toàn bộ caption theo campaign; nếu campaign yêu cầu song ngữ thì tiếng Việt trước, tiếng Anh sau. Tự nhiên, đúng giọng và không nhồi keyword."
           },
 
           hashtags: {
@@ -470,367 +470,63 @@ async function generateBatch(
     `\n🤖 Đang tạo batch ${batchNumber} — ${count} caption...`
   );
 
-  const previousExamples =
-    existingCaptions
-      .slice(-5)
-      .map(
-        (item) =>
-          `Keyword: ${item.keyword}
-Content: ${item.content}
-Hashtags: ${item.hashtags.join(" ")}`
-      )
-      .join("\n\n");
+  // Chỉ gửi một phần danh sách từ khóa/angles trong mỗi batch để giữ prompt gọn.
+  // Các mục được xoay vòng theo batch, nên toàn bộ campaign vẫn được khai thác qua nhiều lần chạy.
+  const rotateList = (items: string[], limit: number): string[] => {
+    if (!items.length) return [];
+    if (items.length <= limit) return items;
+    const offset = ((batchNumber - 1) * limit) % items.length;
+    return Array.from({ length: limit }, (_, i) => items[(offset + i) % items.length]);
+  };
 
+  const previousExamples = existingCaptions
+    .slice(-3)
+    .map((item) => {
+      const shortContent = item.content.length > 260
+        ? `${item.content.slice(0, 260)}…`
+        : item.content;
+      return `- ${item.keyword}: ${shortContent}`;
+    })
+    .join("\n");
+
+  const campaignInstruction = campaign.instruction?.trim() || "";
   const prompt = `
-
-Bạn đang viết nội dung Facebook cho shop ĐẢO BÁNH QUY.
-
-Hãy tạo ${count} caption khác nhau.
-
-==================================================
-CAMPAIGN HIỆN TẠI
-==================================================
-
-Tên campaign:
-${campaign.name}
-
-Keyword chính:
-${campaign.mainKeyword}
-
-==================================================
-NHÓM 1 — PRIMARY KEYWORDS
-==================================================
-
-Đây là nhóm keyword quan trọng nhất.
-
-${campaign.primaryKeywords
-  .map(
-    (keyword) => `- ${keyword}`
-  )
-  .join("\n")}
-
-Quy tắc:
-
-- Mỗi caption nên sử dụng 1–2 primary keywords.
-- Primary keyword có thể được lặp lại 2 lần trong caption
-  nếu nghe tự nhiên.
-- Không cần nhét tất cả primary keywords vào một bài.
-
-==================================================
-NHÓM 2 — PRODUCT KEYWORDS
-==================================================
-
-${campaign.productKeywords
-  .map(
-    (keyword) => `- ${keyword}`
-  )
-  .join("\n")}
-
-Quy tắc:
-
-- Mỗi caption nên sử dụng khoảng 2–4 product keywords.
-- Có thể lặp lại một product keyword quan trọng
-  nếu phù hợp.
-- Không liệt kê keyword thành danh sách.
-- Keyword phải nằm trong câu tự nhiên.
-
-==================================================
-NHÓM 3 — AUDIENCE KEYWORDS
-==================================================
-
-${campaign.audienceKeywords
-  .map(
-    (keyword) => `- ${keyword}`
-  )
-  .join("\n")}
-
-Quy tắc:
-
-- Mỗi caption chọn 1–2 audience keywords nếu phù hợp.
-- Không cần caption nào cũng phải có audience keyword.
-- Luân phiên đối tượng giữa các caption.
-
-==================================================
-CONTENT ANGLES
-==================================================
-
-${campaign.angles
-  .map(
-    (angle) => `- ${angle}`
-  )
-  .join("\n")}
-
-==================================================
-HASHTAGS
-==================================================
-
-${campaign.hashtags
-  .map(
-    (hashtag) => `- ${hashtag}`
-  )
-  .join("\n")}
-
-==================================================
-CÁC DỊP PHỤ
-==================================================
-
-${
-  campaign.secondaryOccasions.length > 0
-    ? campaign.secondaryOccasions
-        .map(
-          (occasion) => `- ${occasion}`
-        )
-        .join("\n")
-    : "- Không có"
-}
-
-==================================================
-INSTRUCTION CỦA CAMPAIGN
-==================================================
-
-${campaign.instruction}
-
-==================================================
-ĐỘ DÀI
-==================================================
-
-Caption không được quá ngắn.
-
-Phần content nên khoảng:
-
-- 4–7 câu
-- hoặc khoảng 500–800 ký tự
-
-Có thể dài hơn một chút nếu nội dung tự nhiên.
-
-Không phải caption nào cũng có đúng cùng một số câu.
-
-Luân phiên:
-
-- 4 câu
-- 5 câu
-- 6 câu
-- 7 câu
-
-để các bài không giống nhau.
-
-==================================================
-SEO
-==================================================
-
-Mục tiêu là có nhiều keyword liên quan trong cùng
-một caption nhưng vẫn phải đọc tự nhiên.
-
-Ưu tiên cấu trúc:
-
-PRIMARY KEYWORD
-+
-PRODUCT KEYWORDS
-+
-AUDIENCE KEYWORD nếu phù hợp
-
-Ví dụ:
-
-"20/10 nếu đang tìm quà tặng 20/10 cho mẹ, bạn gái
-hoặc đồng nghiệp thì có thể tham khảo các set bánh quy
-vẽ bên mình.
-
-Bên mình có bánh quy vẽ 20/10 với nhiều mẫu hoa,
-icing cookie và bánh quy handmade được trang trí thủ công.
-
-Các set bánh quy 20/10 có thể chọn mẫu và số lượng
-theo nhu cầu làm quà."
-
-Đây là kiểu SEO mong muốn.
-
-Keyword có thể xuất hiện nhiều lần.
-
-Nhưng:
-
-KHÔNG được viết:
-
-"quà 20/10, quà tặng 20/10, bánh quy 20/10,
-bánh quy vẽ 20/10, quà 20/10..."
-
-Keyword phải nằm trong câu hoàn chỉnh.
-
-==================================================
-GIỌNG VĂN
-==================================================
-
-Viết như người bán hàng thật đăng Facebook group.
-
-Giọng:
-
-- tự nhiên
-- trực tiếp
-- thân thiện
-- rõ ràng
-- hơi đời thường
-- giống shop nhỏ tự đăng bài
-- không quá chuyên nghiệp
-- không quá trau chuốt
-
-Có thể dùng:
-
-- "bên mình"
-- "shop"
-- "mình"
-- "ạ"
-- "nhé"
-- "ai đang tìm..."
-- "nếu đang cần..."
-- "có thể tham khảo..."
-- "shop có..."
-- "inbox shop..."
-
-Nhưng không được lặp một câu trong mọi caption.
-
-==================================================
-KHÔNG ĐƯỢC VIẾT VĂN HOA
-==================================================
-
-Tuyệt đối hạn chế hoặc tránh các câu:
-
-- "trao gửi yêu thương"
-- "gửi trọn yêu thương"
-- "món quà chứa đựng yêu thương"
-- "ngọt ngào và ý nghĩa"
-- "một chút ngọt ngào cho ngày đặc biệt"
-- "thay bạn gửi lời yêu thương"
-- "món quà nhỏ nhưng mang cả tấm lòng"
-- "chạm đến trái tim"
-- "đong đầy cảm xúc"
-- "ghi dấu khoảnh khắc"
-- "lưu giữ những kỷ niệm"
-- "không chỉ là một món quà"
-- "đặc biệt hơn bao giờ hết"
-
-Không viết theo phong cách brochure.
-
-==================================================
-EMOJI
-==================================================
-
-Mỗi caption tối đa 1–2 emoji.
-
-Không cần emoji nếu không phù hợp.
-
-==================================================
-SẢN PHẨM
-==================================================
-
-Shop có:
-
-- bánh quy vẽ
-- bánh quy vẽ hình
-- icing cookie
-- bánh quy handmade
-- bánh quy trang trí
-- bánh quy hoa
-- set bánh quy
-- set quà tặng
-
-Có thể đề cập:
-
-- vẽ thủ công
-- nhiều mẫu
-- nhiều chủ đề
-- đóng túi riêng từng chiếc
-- phù hợp làm quà
-- có thể chọn mẫu
-- có thể chọn số lượng
-- inbox shop để xem thêm mẫu
-
-Không được tự bịa:
-
-- giá
-- giảm giá
-- freeship
-- thành phần
-- chứng nhận
-- giải thưởng
-- tồn kho
-- thời gian giao hàng
-- thông tin không được cung cấp.
-
-==================================================
-CAMPAIGN
-==================================================
-
-Campaign hiện tại phải là trọng tâm.
-
-Ví dụ campaign là 20/10:
-
-Phần lớn caption phải có ý rõ ràng về:
-
-- 20/10
-- quà 20/10
-- nhu cầu tìm quà
-- người nhận quà
-- bánh làm quà 20/10
-
-Không nhất thiết caption nào cũng bắt đầu bằng "20/10".
-
-Không nhất thiết caption nào cũng phải dùng
-đúng cụm "quà tặng 20/10".
-
-Nhưng đọc caption phải hiểu sản phẩm đang được
-gợi ý cho campaign hiện tại.
-
-Các dịp phụ chỉ được nhắc nhẹ.
-
-==================================================
-ĐA DẠNG
-==================================================
-
-${count} caption phải khác nhau.
-
-Luân phiên:
-
-- cách mở bài
-- keyword
-- audience
-- content angle
-- số câu
-- độ dài
-- CTA
-- cách mô tả sản phẩm
-
-Không được tạo 5 bài cùng một form rồi chỉ thay keyword.
-
-==================================================
-CAPTION CŨ
-==================================================
-
-Không được copy hoặc paraphrase quá gần những caption:
-
-${
-  previousExamples ||
-  "(Chưa có caption cũ.)"
-}
-
-==================================================
-FOOTER
-==================================================
-
-Không viết:
-
-- số điện thoại
-- Zalo
-- địa chỉ
-- footer
-
-Footer sẽ được code tự động thêm.
-
-==================================================
-OUTPUT
-==================================================
-
-Chỉ trả về JSON đúng schema.
-
+Bạn viết caption Facebook cho Đảo Bánh Quy.
+
+Hãy tạo đúng ${count} caption khác nhau cho campaign "${campaign.name}".
+Từ khóa chính của campaign: ${campaign.mainKeyword}.
+
+HƯỚNG DẪN CAMPAIGN (ưu tiên cao nhất, làm theo nội dung này):
+${campaignInstruction}
+
+TỪ KHÓA THAM KHẢO (chỉ chọn từ phù hợp, không nhồi nhét):
+Primary: ${rotateList(campaign.primaryKeywords, 10).join(" | ")}
+Product: ${rotateList(campaign.productKeywords, 8).join(" | ")}
+Audience: ${rotateList(campaign.audienceKeywords, 6).join(" | ")}
+Angles: ${rotateList(campaign.angles, 8).join(" | ")}
+Hashtags: ${rotateList(campaign.hashtags, 12).join(" ")}
+
+QUY TẮC CHUNG:
+- Nội dung phải đúng chủ đề campaign và bám sát các chỉ dẫn ở trên.
+- Ưu tiên tự nhiên, có góc nhìn riêng; không viết như quảng cáo nếu campaign yêu cầu chia sẻ/giải trí.
+- Chỉ dùng thông tin sản phẩm có trong dữ liệu; không tự bịa giá, ưu đãi, nguyên liệu, tồn kho hay cam kết.
+- Keyword phải nằm trong câu tự nhiên. Không liệt kê từ khóa.
+- Hashtag chọn lọc, liên quan trực tiếp; không bắt buộc dùng hết danh sách.
+- Không sao chép hoặc viết lại quá gần các caption đã có:
+${previousExamples || "(Chưa có caption cũ.)"}
+
+ĐỘ DÀI:
+Linh hoạt theo nội dung. Không kéo dài cho đủ câu hoặc ký tự; viết vừa đủ để truyền tải ý.
+
+FOOTER:
+Không thêm số điện thoại, Zalo, địa chỉ hoặc footer. Code sẽ tự động thêm footer.
+
+OUTPUT:
+Chỉ trả về JSON đúng schema. Trường "content" chứa toàn bộ caption; nếu hướng dẫn campaign yêu cầu song ngữ thì đặt tiếng Việt trước, tiếng Anh sau trong cùng trường.
 Phải tạo đủ ${count} caption.
 `;
+
+  console.log(`🧾 Độ dài prompt: ${prompt.length.toLocaleString()} ký tự`);
 
   const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
@@ -858,7 +554,8 @@ Phải tạo đủ ${count} caption.
       return Math.ceil(Number(waitMatch[1]) * (waitMatch[2].toLowerCase() === "s" ? 1000 : 1)) + 500;
     }
 
-    return Math.min(1000 * 2 ** retryNumber, 30_000);
+    // Nếu Groq không gửi header reset, chờ đủ lâu để cửa sổ TPM được làm mới.
+    return Math.max(60_000, Math.min(1000 * 2 ** retryNumber, 60_000));
   };
 
   try {
@@ -1361,13 +1058,8 @@ async function main() {
       TOTAL_CAPTIONS
     ) {
 
-      await new Promise(
-        (resolve) =>
-          setTimeout(
-            resolve,
-            1500
-          )
-      );
+      // Groq giới hạn theo token/phút. Giãn cách batch để tránh gửi dồn request.
+      await new Promise((resolve) => setTimeout(resolve, 30_000));
     }
   }
 
