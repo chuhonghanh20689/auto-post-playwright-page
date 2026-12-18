@@ -2,7 +2,7 @@ import { chromium, BrowserContext, Locator, Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
 
-const FILE_VERSION = "PAGE_POST_V3_POPUP_GUARD_2026-10-21";
+const FILE_VERSION = "PAGE_POST_V7_GLOBAL_NOT_NOW_DETECTION";
 
 type Caption = {
   keyword: string;
@@ -578,96 +578,118 @@ async function fillCaption(
  * Đóng popup trước khi tìm Photo/video.
  */
 async function dismissComposerSuggestions(
-  page: Page
+  page: Page,
+  waitForMs = 1_500
 ): Promise<void> {
-  // Facebook rotates the wording of these optional CTA dialogs, e.g.
-  // "Speak With People Directly" / "Call Now" and
-  // "Chat directly with customers" / "Send Message".
-  // Identify the popup by its optional-action buttons, not its title alone.
-  const deadline = Date.now() + 7_000;
+  // The CTA suggestion is not consistently exposed as [role=dialog].
+  // Detect it from the page text, then target the visible "Not now" label
+  // globally so Facebook's changing dialog wrappers do not break the click.
+  const deadline = Date.now() + waitForMs;
 
   while (Date.now() < deadline) {
-    const dialogs = page.locator('[role="dialog"]');
-    const count = await dialogs.count().catch(() => 0);
-    let dismissedOne = false;
+    const bodyText = (await page.locator("body").innerText().catch(() => ""))
+      .toLowerCase();
 
-    for (let i = count - 1; i >= 0; i--) {
-      const popup = dialogs.nth(i);
-      if (!(await popup.isVisible().catch(() => false))) continue;
+    const isKnownCtaSuggestion =
+      /speak with people directly/i.test(bodyText) &&
+      /add button/i.test(bodyText) &&
+      /not now/i.test(bodyText);
 
-      const text = (await popup.innerText().catch(() => "")).toLowerCase();
-      const hasNotNow = /not now|bây giờ không|để sau|không phải bây giờ/i.test(text);
-      const hasSuggestionAction =
-        /add button|send message|call now|speak with people directly|chat directly with customers/i.test(text);
-
-      // Only dismiss the known Facebook CTA suggestion, not the post composer.
-      if (!hasNotNow || !hasSuggestionAction) continue;
-
-      console.log("ℹ️ Facebook CTA suggestion popup detected; dismissing it...");
-
-      const notNowCandidates = [
-        popup.getByText("Not now", { exact: true }).last(),
-        popup.getByText("Bây giờ không", { exact: true }).last(),
-        popup.getByText("Để sau", { exact: true }).last()
-      ];
-
-      let dismissed = false;
-      for (const candidate of notNowCandidates) {
-        if (await candidate.isVisible().catch(() => false)) {
-          try {
-            await candidate.click({ timeout: 3_000 });
-            dismissed = true;
-            break;
-          } catch {
-            // Try the close button below if this label is not clickable.
-          }
-        }
-      }
-
-      if (!dismissed) {
-        const closeSelectors = [
-          'button[aria-label="Close"]',
-          '[role="button"][aria-label="Close"]',
-          'button[aria-label="Close dialog"]',
-          '[aria-label="Close"]',
-          'button[title="Close"]',
-          '[aria-label*="Đóng"]'
-        ];
-
-        for (const selector of closeSelectors) {
-          const close = popup.locator(selector).last();
-          if (await close.isVisible().catch(() => false)) {
-            try {
-              await close.click({ timeout: 3_000 });
-              dismissed = true;
-              break;
-            } catch {
-              // Continue to the next close selector.
-            }
-          }
-        }
-      }
-
-      if (!dismissed) {
-        await page.keyboard.press("Escape").catch(() => {});
-      }
-
-      await page.waitForTimeout(700);
-      dismissedOne = true;
-      break;
+    if (!isKnownCtaSuggestion) {
+      await page.waitForTimeout(300);
+      continue;
     }
 
-    if (!dismissedOne) break;
-  }
+    console.log(
+      "ℹ️ Đã nhận diện popup 'Speak with people directly'; đang click Not now..."
+    );
 
-  // Preserve the original handling for unrelated composer suggestions.
-  const dialog = await getComposerDialog(page);
-  if (!dialog) return;
+    const notNowCandidates = [
+      page.getByText("Not now", { exact: true }).last(),
+      page.getByRole("button", { name: /^Not now$/i }).last(),
+      page.locator('[role="button"]').filter({
+        hasText: /^Not now$/i
+      }).last()
+    ];
 
-  const bodyText = await dialog.innerText().catch(() => "");
-  if (/suggest|gợi ý|switch|chọn trang/i.test(bodyText)) {
+    let clicked = false;
+    for (const candidate of notNowCandidates) {
+      if (!(await candidate.isVisible().catch(() => false))) continue;
+
+      try {
+        await candidate.scrollIntoViewIfNeeded({ timeout: 2_000 }).catch(() => {});
+        await candidate.click({
+          timeout: 4_000,
+          force: true
+        });
+        clicked = true;
+        break;
+      } catch {
+        // Try the next global locator variant.
+      }
+    }
+
+    if (clicked) {
+      // Confirm that the CTA dialog disappeared, not merely that click returned.
+      const closeDeadline = Date.now() + 4_000;
+      while (Date.now() < closeDeadline) {
+        const remainingText = (
+          await page.locator("body").innerText().catch(() => "")
+        ).toLowerCase();
+
+        const popupStillPresent =
+          /speak with people directly/i.test(remainingText) &&
+          /add button/i.test(remainingText) &&
+          /not now/i.test(remainingText);
+
+        if (!popupStillPresent) {
+          console.log("✅ Đã click Not now và popup CTA đã đóng.");
+          return;
+        }
+        await page.waitForTimeout(250);
+      }
+    }
+
+    // Fallback only after identifying the exact CTA popup.
+    const closeCandidates = [
+      page.getByRole("button", { name: /close/i }).last(),
+      page.locator('[aria-label="Close"]').last(),
+      page.locator('[aria-label="Close dialog"]').last(),
+      page.locator('[aria-label*="Đóng"]').last()
+    ];
+
+    for (const close of closeCandidates) {
+      if (!(await close.isVisible().catch(() => false))) continue;
+      try {
+        await close.click({ timeout: 2_500, force: true });
+        await page.waitForTimeout(500);
+        const afterClose = (
+          await page.locator("body").innerText().catch(() => "")
+        ).toLowerCase();
+        if (!/speak with people directly/i.test(afterClose)) {
+          console.log("✅ Popup CTA đã đóng bằng nút Close.");
+          return;
+        }
+      } catch {
+        // Continue to next close candidate.
+      }
+    }
+
     await page.keyboard.press("Escape").catch(() => {});
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(500);
+
+    const finalText = (
+      await page.locator("body").innerText().catch(() => "")
+    ).toLowerCase();
+
+    if (!/speak with people directly/i.test(finalText)) {
+      console.log("✅ Popup CTA đã đóng.");
+      return;
+    }
+
+    throw new Error(
+      "Đã nhận diện popup CTA nhưng Facebook không đóng popup sau khi click Not now."
+    );
   }
 }
 
@@ -740,119 +762,105 @@ async function uploadImages(
   page: Page,
   imagePaths: string[]
 ): Promise<void> {
-  if (
-    imagePaths.length === 0
-  ) {
-    throw new Error(
-      "Bài này không có ảnh."
-    );
+  if (imagePaths.length === 0) {
+    throw new Error("Bài này không có ảnh.");
   }
 
-  for (
-    const imagePath of imagePaths
-  ) {
-    if (
-      !fs.existsSync(imagePath)
-    ) {
-      throw new Error(
-        `Không tìm thấy ảnh:\n${imagePath}`
-      );
+  for (const imagePath of imagePaths) {
+    if (!fs.existsSync(imagePath)) {
+      throw new Error(`Không tìm thấy ảnh:\n${imagePath}`);
     }
   }
 
-  console.log(
-    `🖼️ Upload ${imagePaths.length} ảnh...`
-  );
+  console.log(`🖼️ Upload ${imagePaths.length} ảnh...`);
 
-  // Dismiss Facebook's "Speak With People Directly" popup if it appears late.
-  await dismissComposerSuggestions(page);
+  // Prefer Facebook's native file input. Clicking Photo/video is unreliable
+  // in the current Page composer: the visible element may be inside a nested
+  // scroll area and Playwright can time out while trying to scroll it.
+  const allFileInputs = page.locator('input[type="file"]');
+  const inputCount = await allFileInputs.count();
+  console.log(`🔎 Số input[type=file] đang có: ${inputCount}`);
 
-  const button =
-    await findPhotoVideoButton(
-      page
+  if (inputCount > 0) {
+    const imageInputs = page.locator(
+      'input[type="file"][accept*="image"]'
+    );
+    const imageInputCount = await imageInputs.count();
+
+    const targetInput = imageInputCount > 0
+      ? imageInputs.last()
+      : allFileInputs.last();
+
+    const accept = await targetInput.getAttribute("accept").catch(() => null);
+    console.log(
+      `📎 Dùng file input trực tiếp (accept=${accept ?? "không khai báo"}).`
     );
 
-  if (!button) {
-    throw new Error(
-      "Không tìm thấy nút Photo/video."
-    );
-  }
-
-  /*
-   * Bắt filechooser trước khi click.
-   */
-  const chooserPromise =
-    page
-      .waitForEvent(
-        "filechooser",
-        {
-          timeout:
-            ACTION_TIMEOUT
-        }
-      )
-      .catch(
-        () => null
-      );
-
-  await button.click({
-    timeout:
-      ACTION_TIMEOUT
-  });
-
-  const chooser =
-    await chooserPromise;
-
-  if (chooser) {
-    await chooser.setFiles(
-      imagePaths
-    );
+    await targetInput.setInputFiles(imagePaths, {
+      timeout: ACTION_TIMEOUT
+    });
 
     console.log(
-      `✅ Đã gửi ${imagePaths.length} ảnh vào file chooser.`
+      `✅ Đã gán ${imagePaths.length} ảnh trực tiếp vào input[type=file].`
     );
-
-    await page.waitForTimeout(
-      5_000
-    );
-
+    await page.waitForTimeout(6_000);
     return;
   }
 
-  /*
-   * Fallback input[type=file].
-   */
-  await page.waitForTimeout(
-    700
+  // Fallback only if Facebook has not created a file input yet.
+  console.log(
+    "⚠️ Chưa có input[type=file], thử kích hoạt nút Photo/video..."
   );
+  await dismissComposerSuggestions(page);
 
-  const inputs =
-    page.locator(
-      'input[type="file"]'
+  const button = await findPhotoVideoButton(page);
+  if (!button) {
+    throw new Error(
+      "Không tìm thấy input[type=file] hoặc nút Photo/video trong composer."
     );
+  }
 
-  const inputCount =
-    await inputs.count();
+  const chooserPromise = page.waitForEvent("filechooser", {
+    timeout: ACTION_TIMEOUT
+  }).catch(() => null);
 
-  if (inputCount > 0) {
-    await inputs
-      .last()
-      .setInputFiles(
-        imagePaths
-      );
+  await button.click({ timeout: ACTION_TIMEOUT });
+  const chooser = await chooserPromise;
 
+  if (chooser) {
+    await chooser.setFiles(imagePaths);
     console.log(
-      `✅ Đã gửi ${imagePaths.length} ảnh qua input[type=file].`
+      `✅ Đã gửi ${imagePaths.length} ảnh vào file chooser.`
     );
+    await page.waitForTimeout(6_000);
+    return;
+  }
 
-    await page.waitForTimeout(
-      5_000
+  // Facebook may create the input only after the upload surface is activated.
+  const inputsAfterClick = page.locator('input[type="file"]');
+  const countAfterClick = await inputsAfterClick.count();
+
+  if (countAfterClick > 0) {
+    const imageInputsAfterClick = page.locator(
+      'input[type="file"][accept*="image"]'
     );
+    const imageCountAfterClick = await imageInputsAfterClick.count();
+    const targetAfterClick = imageCountAfterClick > 0
+      ? imageInputsAfterClick.last()
+      : inputsAfterClick.last();
 
+    await targetAfterClick.setInputFiles(imagePaths, {
+      timeout: ACTION_TIMEOUT
+    });
+    console.log(
+      `✅ Đã gửi ${imagePaths.length} ảnh qua input[type=file] sau khi mở vùng upload.`
+    );
+    await page.waitForTimeout(6_000);
     return;
   }
 
   throw new Error(
-    "Facebook không mở file picker/file input để upload ảnh."
+    "Facebook không tạo filechooser hoặc input[type=file] để upload ảnh."
   );
 }
 
@@ -954,22 +962,34 @@ async function findNextButton(
 async function clickNextAfterUpload(
   page: Page
 ): Promise<void> {
-  const deadline = Date.now() + 20_000;
+  // Some Page accounts still use the multi-step photo flow with Next.
+  // The current Page composer can instead preview the photos and expose Post
+  // immediately, so do not wait forever for a Next button that does not exist.
+  const deadline = Date.now() + 7_000;
 
   while (Date.now() < deadline) {
     const next = await findNextButton(page);
     if (next) {
-      console.log("➡️ Ảnh đã upload. Click Next...");
+      console.log("➡️ Facebook dùng luồng nhiều bước. Click Next...");
       await next.click({ timeout: ACTION_TIMEOUT });
       await page.waitForTimeout(2_000);
       console.log("✅ Đã click Next.");
       return;
     }
+
+    const postButton = await findPostButton(page);
+    if (postButton) {
+      console.log(
+        "ℹ️ Facebook Page dùng composer đăng trực tiếp: không có Next, giữ nguyên màn hình Post."
+      );
+      return;
+    }
+
     await page.waitForTimeout(500);
   }
 
   throw new Error(
-    "Không tìm thấy nút Next/Tiếp sau khi upload 4 ảnh."
+    "Sau khi upload ảnh không tìm thấy nút Next hoặc Post trong composer."
   );
 }
 
@@ -978,8 +998,102 @@ async function clickNextAfterUpload(
    POST
    ============================================================ */
 
-async function publishPost(
+function normalizePostText(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function getCaptionProbes(caption: string): string[] {
+  const normalized = normalizePostText(caption);
+  if (normalized.length < 20) {
+    return normalized.length >= 12 ? [normalized] : [];
+  }
+
+  // Check two distinctive fragments instead of requiring the entire caption.
+  const probes = [
+    normalized.slice(0, 28),
+    normalized.slice(34, 58)
+  ].filter((probe) => probe.length >= 18);
+
+  return [...new Set(probes)];
+}
+
+async function isPagePostComposerOpen(
   page: Page
+): Promise<boolean> {
+  const pathname = new URL(page.url()).pathname.toLowerCase();
+  if (pathname.includes("/post/create")) return true;
+
+  // Do not use findComposer(): the Page's persistent post launcher remains
+  // visible after publishing and must not be mistaken for the modal composer.
+  return Boolean(await getComposerDialog(page));
+}
+
+async function pageShowsCaption(
+  page: Page,
+  caption: string
+): Promise<boolean> {
+  const probes = getCaptionProbes(caption);
+  if (probes.length === 0) return false;
+
+  const pathname = new URL(page.url()).pathname.toLowerCase();
+  if (pathname.includes("/post/create")) return false;
+
+  // Check rendered text and DOM text because Facebook may expose them
+  // differently while the feed is updating.
+  const body = page.locator("body");
+  const [innerText, textContent] = await Promise.all([
+    body.innerText().catch(() => ""),
+    body.textContent().catch(() => "")
+  ]);
+
+  const normalizedBody = normalizePostText(
+    `${innerText}\n${textContent}`
+  );
+
+  const firstProbeFound =
+    normalizedBody.includes(probes[0]);
+
+  const secondProbeFound =
+    probes.length < 2 ||
+    normalizedBody.includes(probes[1]);
+
+  if (firstProbeFound && secondProbeFound) {
+    console.log(
+      `✅ Đã tìm thấy ${probes.length} đoạn caption đặc trưng trên trang Facebook Page.`
+    );
+    return true;
+  }
+
+  // Fallback to Playwright's text engine for Facebook's accessible text.
+  const rawFragment = caption
+    .replace(/^\s+/, "")
+    .slice(0, 36)
+    .trim();
+
+  if (rawFragment.length >= 18) {
+    const textLocator = page.getByText(
+      rawFragment,
+      { exact: false }
+    ).last();
+
+    if (await textLocator.isVisible().catch(() => false)) {
+      console.log(
+        "✅ Đã tìm thấy đoạn đầu caption bằng bộ tìm kiếm text của Playwright."
+      );
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function publishPost(
+  page: Page,
+  caption: string
 ): Promise<void> {
   let button: Locator | null = null;
   const deadline = Date.now() + 20_000;
@@ -996,39 +1110,59 @@ async function publishPost(
     );
   }
 
+  // Click once only. Never retry automatically after an uncertain result.
   try {
-    await button.click({
-      timeout: ACTION_TIMEOUT
-    });
+    console.log("🖱️ Đang click Post đúng một lần...");
+    await button.click({ timeout: ACTION_TIMEOUT });
+    console.log("✅ Playwright đã thực hiện click Post; đang xác minh kết quả...");
   } catch (error) {
     const reason =
       error instanceof Error ? error.message : String(error);
     throw new PostClickUncertainError(reason);
   }
 
-  /*
-   * Sau khi click Post, chỉ xác nhận composer đã đóng bằng
-   * getComposerDialog(). Không dùng findComposer() ở đây vì
-   * findComposer() trả về chính dialog khi nó vẫn đang mở.
-   */
-  const closeDeadline = Date.now() + 30_000;
+  const confirmDeadline = Date.now() + 45_000;
+  let composerClosed = false;
+  let postVisible = false;
+  let returnedToPage = false;
 
-  while (Date.now() < closeDeadline) {
-    const composerDialog = await getComposerDialog(page);
+  while (Date.now() < confirmDeadline) {
+    composerClosed = !(await isPagePostComposerOpen(page));
 
-    if (!composerDialog) {
-      console.log("✅ Composer đã đóng sau khi click Post.");
-      return;
+    const currentUrl = page.url();
+    const currentPath = new URL(currentUrl).pathname.toLowerCase();
+    returnedToPage = !currentPath.includes("/post/create");
+
+    // Only inspect the feed after the actual modal composer has disappeared.
+    if (composerClosed && returnedToPage) {
+      postVisible = await pageShowsCaption(page, caption);
+
+      if (postVisible) {
+        console.log("✅ Đã tìm thấy caption trong nội dung Facebook Page.");
+        console.log("✅ Composer đã đóng và đã rời giao diện tạo bài.");
+        console.log("🎉 Xác nhận đăng bài Facebook Page thành công.");
+        return;
+      }
     }
 
-    await page.waitForTimeout(750);
+    if (composerClosed) {
+      console.log(
+        "ℹ️ Composer đã đóng; đang kiểm tra caption trong trang Facebook Page..."
+      );
+    }
+
+    await page.waitForTimeout(1_000);
   }
 
+  const currentUrl = page.url();
   throw new PostClickUncertainError(
-    "Đã click Post nhưng sau 30 giây vẫn chưa xác nhận được composer đã đóng."
+    `Đã click Post một lần nhưng chưa xác minh được caption mới sau 45 giây. ` +
+    `Composer ${composerClosed ? "đã đóng" : "vẫn đang mở"}; ` +
+    `đã rời composer ${returnedToPage ? "có" : "chưa"}; ` +
+    `caption ${postVisible ? "đã tìm thấy" : "chưa tìm thấy"}; URL: ${currentUrl}. ` +
+    "Không tự động click lại để tránh đăng trùng."
   );
 }
-
 
 
 /* ============================================================
@@ -1143,7 +1277,22 @@ async function postOne(
     images
   );
 
+  /*
+   * Facebook đôi khi tự bật popup "Speak with people directly"
+   * sau khi upload media. Chọn Not now để tiếp tục đăng bài.
+   */
+  await dismissComposerSuggestions(
+    page,
+    12_000
+  );
+
   await clickNextAfterUpload(page);
+
+  // Một số tài khoản hiển thị popup CTA sau khi chuyển bước.
+  await dismissComposerSuggestions(
+    page,
+    2_500
+  );
 
   /*
    * TEST_MODE chỉ dùng khi cần kiểm tra UI.
@@ -1166,7 +1315,8 @@ async function postOne(
    * Chỉ tới đây mới click Post.
    */
   await publishPost(
-    page
+    page,
+    caption.fullCaption
   );
 
   console.log(
