@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "post:social": "tsx fbpost/post-social.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

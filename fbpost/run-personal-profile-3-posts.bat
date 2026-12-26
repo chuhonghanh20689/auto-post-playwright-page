@@ -4,11 +4,11 @@ cd /d "%~dp0"
 
 echo.
 echo ==========================================
-echo    FACEBOOK PERSONAL PROFILE - 1 POST
+echo    DAO BANH QUY - FACEBOOK PAGE + SOCIAL
 echo ==========================================
 echo.
 
-echo [1/2] Checking current campaign...
+echo [1/3] Checking current campaign...
 
 for /f "delims=" %%A in ('node -e "const fs=require('fs'); const cfg=JSON.parse(fs.readFileSync('config/campaign-config.json','utf8')); const c=cfg.currentCampaign||cfg.campaign||cfg.current; let s='GENERATE'; try { const x=JSON.parse(fs.readFileSync('data/captions.json','utf8')); if(x.campaign===c && Array.isArray(x.captions) && x.captions.length>=25) s='SKIP'; } catch(e) {} console.log(s);"') do set CAPTION_STATUS=%%A
 
@@ -25,23 +25,35 @@ if /i "%CAPTION_STATUS%"=="GENERATE" (
 )
 
 echo.
-echo [2/2] Posting ONE personal-profile post...
+echo [2/3] Posting ONE Facebook Page post...
 echo.
-
 call npx.cmd tsx post-personal-profile.ts
-
 if errorlevel 1 (
     echo.
-    echo [ERROR] post-personal-profile.ts failed.
+    echo [ERROR] Facebook Page post failed. Social publishing will not start.
     exit /b 1
 )
 
 echo.
+echo [3/3] Posting the same post to Instagram + Threads...
+echo.
+call "%~dp0run-social-post.bat"
+set SOCIAL_EXIT=%ERRORLEVEL%
+
+if not "%SOCIAL_EXIT%"=="0" (
+    echo.
+    echo [WARNING] Facebook Page post completed, but Instagram/Threads had an error.
+    echo           Retry only social with run-social-post.bat.
+) else (
+    echo [OK] Instagram + Threads finished.
+)
+
+echo.
 echo ==========================================
-echo   FACEBOOK PERSONAL PROFILE - DONE
+echo   DAO BANH QUY - FINISHED
 echo ==========================================
-echo   ONE run = ONE post = FOUR images
+echo   Facebook Page: completed
+echo   Instagram + Threads exit code: %SOCIAL_EXIT%
 echo ==========================================
 echo.
-
-endlocal
+endlocal & exit /b 0

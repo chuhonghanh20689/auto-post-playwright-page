@@ -44,3 +44,7 @@ fbpost/data/personal-posting-state.json
 # Local/generated batch data
 # ==============================
 fbpost/data/daily-batch.json
+
+# Instagram / Threads local state (keep retry state on this machine)
+fbpost/data/social-posting-state.json
+fbpost/data/social-current-post.json

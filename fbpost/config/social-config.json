@@ -1,0 +1,22 @@
+{
+  "defaults": {
+    "enabled": true,
+    "instagram": {
+      "enabled": true
+    },
+    "threads": {
+      "enabled": true
+    }
+  },
+  "campaigns": {
+    "tet": {
+      "enabled": true,
+      "instagram": {
+        "enabled": true
+      },
+      "threads": {
+        "enabled": true
+      }
+    }
+  }
+}

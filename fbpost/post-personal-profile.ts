@@ -1547,6 +1547,28 @@ const captionIndex =
       1
     );
 
+    // Hand off the exact successful Facebook Page post to Instagram + Threads.
+    // This is a separate file so the existing Facebook batch/group workflow is untouched.
+    const socialBatchFile = path.join(DATA_DIR, "social-current-post.json");
+    const socialBatch = {
+      createdAt: new Date().toISOString(),
+      campaign: campaignName,
+      campaignName: campaign.name,
+      posts: [{
+        index: captionIndex + 1,
+        caption: {
+          content: caption.content,
+          fullCaption: caption.fullCaption,
+          hashtags: caption.hashtags
+        },
+        images: selectedImages.map(image => path.resolve(image))
+      }]
+    };
+    const socialTempFile = `${socialBatchFile}.tmp`;
+    fs.writeFileSync(socialTempFile, JSON.stringify(socialBatch, null, 2), "utf8");
+    fs.renameSync(socialTempFile, socialBatchFile);
+    console.log(`\n📦 Đã lưu bài Facebook thành công để chuyển sang Instagram + Threads: ${socialBatchFile}`);
+
     state.nextCaptionIndex =
       (captionIndex + 1) % captions.length;
 writeJson(
