@@ -200,7 +200,10 @@ async function main(): Promise<void> {
 
   if (threadsEnabled && state.threads.status !== "posted") {
     try {
-      const id = await publishThreadsCarousel(await getImageUrls(), socialCaption + (config.threads?.captionSuffix || ""), config.threads?.topicTag);
+      const id = await publishThreadsCarousel(
+        await getImageUrls(),
+        socialCaption + (config.threads?.captionSuffix || ""),
+      );
       state.threads = result("posted", undefined, id); save();
       console.log(`✅ Threads API xác nhận đã đăng: ${id}`);
       try {

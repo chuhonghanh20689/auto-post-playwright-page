@@ -20,3 +20,12 @@ Instagram/Threads dùng phần tiếng Việt, hashtag tiếng Việt và giữ 
 
 ## An toàn chống đăng trùng
 Trạng thái social được lưu riêng trong `fbpost/data/social-posting-state.json`, khóa theo campaign + timestamp của bài Facebook Page vừa đăng. Khi retry, chỉ nền tảng chưa xác nhận đăng thành công mới được chạy lại.
+
+
+### Threads Topic Tag tự động
+
+Publisher tự chọn một `topic_tag` theo caption (ví dụ `Quatet`, `FortuneCookies`,
+`DecoratedCookies`, `BanhQuyHandmade`, `QuaTang`, `BanhQuy`) và gửi trên
+container CAROUSEL gốc. Mỗi bài chỉ có một Topic Tag. Nếu muốn cố định một tag
+cho campaign, thêm `"topicTag": "Quatet"` trong cấu hình
+`campaigns.<campaign>.threads`; cấu hình này sẽ được ưu tiên hơn tự nhận diện.

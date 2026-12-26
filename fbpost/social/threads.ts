@@ -42,6 +42,63 @@ export function fitThreadsCaption(caption: string, maxLength = 500): string {
   return [shortenedBody, footer].filter(Boolean).join("\n\n");
 }
 
+
+/**
+ * Select one Threads Topic Tag from the actual post copy.
+ * The tag is sent only on the parent CAROUSEL container, never on child items.
+ * A campaign-level `threads.topicTag` remains an explicit override.
+ */
+export function selectThreadsTopicTag(caption: string, campaign = ""): string {
+  const normalized = caption
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("vi")
+    .replace(/đ/g, "d");
+
+  const rules: Array<{ tag: string; patterns: RegExp[] }> = [
+    {
+      tag: "FortuneCookies",
+      patterns: [/fortune\s*cookies?/u, /banh quy may man/u, /loi chuc trong banh/u],
+    },
+    {
+      tag: "Quatet",
+      patterns: [/tet/u, /tet nguyen dan/u, /lunar new year/u, /chinese new year/u, /qua tet/u, /li xi/u],
+    },
+    {
+      tag: "DecoratedCookies",
+      patterns: [/decorated cookies?/u, /royal icing/u, /icing cookies?/u, /banh quy trang tri/u, /banh quy ve/u],
+    },
+    {
+      tag: "BanhQuyHandmade",
+      patterns: [/handmade cookies?/u, /banh quy handmade/u, /banh quy thu cong/u],
+    },
+    {
+      tag: "QuaTang",
+      patterns: [/qua tang/u, /gift box/u, /gifting/u, /qua bieu/u, /hop qua/u],
+    },
+    {
+      tag: "BanhQuy",
+      patterns: [/cookies?/u, /banh quy/u, /biscuit/u],
+    },
+  ];
+
+  for (const rule of rules) {
+    if (rule.patterns.some(pattern => pattern.test(normalized))) return rule.tag;
+  }
+
+  if (campaign.toLocaleLowerCase("vi").includes("tet")) return "Quatet";
+  return "BanhQuy";
+}
+
+function validateTopicTag(tag: string): string {
+  const value = tag.trim().replace(/^#/, "");
+  if (!value) throw new Error("Threads topic_tag đang rỗng.");
+  if (Array.from(value).length > 50 || /[.&]/u.test(value)) {
+    throw new Error(`Threads topic_tag không hợp lệ: "${value}". Tag phải dài 1–50 ký tự và không chứa dấu chấm hoặc &.`);
+  }
+  return value;
+}
+
 export async function publishThreadsCarousel(
   imageUrls: string[],
   caption: string,
@@ -67,7 +124,14 @@ export async function publishThreadsCarousel(
       access_token: token,
     });
     if (!child.id) throw new Error("Threads không trả về ID ảnh carousel.");
-    childIds.push(String(child.id));
+    const childId = String(child.id);
+
+    // Threads can return a child container ID before the image is ready.
+    // Wait for every IMAGE container to reach FINISHED before referencing it
+    // from the parent CAROUSEL; otherwise Meta may reject children as invalid,
+    // missing, or expired (code 100 / subcode 4279004).
+    await waitForContainer(id => `${base}/${id}`, childId, token, "Threads");
+    childIds.push(childId);
   }
 
   const fields: Record<string, string> = {
@@ -76,9 +140,28 @@ export async function publishThreadsCarousel(
     text: threadsCaption,
     access_token: token,
   };
-  if (topicTag?.trim()) fields.topic_tag = topicTag.trim();
+  if (topicTag?.trim()) {
+    fields.topic_tag = validateTopicTag(topicTag);
+    console.log(`🏷️ Threads Topic Tag: ${fields.topic_tag}`);
+  }
 
-  const container = await graphPost(`${base}/me/threads`, fields);
+  let container: Record<string, unknown>;
+  try {
+    container = await graphPost(`${base}/me/threads`, fields);
+  } catch (error) {
+    // Topic tags are optional metadata. If Meta rejects the tag on this
+    // carousel request, retry container creation once without the tag.
+    // A failed container-creation request has not published a post, so this
+    // fallback cannot duplicate a live post.
+    if (!fields.topic_tag || !/invalid parameter|topic_tag|topic tag/i.test(String(error))) {
+      throw error;
+    }
+    console.warn(`⚠️ Threads không chấp nhận topic_tag "${fields.topic_tag}" cho carousel này.`);
+    console.warn("↪️ Thử tạo lại carousel không có Topic Tag để không làm mất bài đăng.");
+    const fallbackFields = { ...fields };
+    delete fallbackFields.topic_tag;
+    container = await graphPost(`${base}/me/threads`, fallbackFields);
+  }
   if (!container.id) throw new Error("Threads không trả về ID carousel container.");
   const containerId = String(container.id);
 
