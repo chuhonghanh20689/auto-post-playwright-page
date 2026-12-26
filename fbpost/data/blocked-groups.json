@@ -2044,5 +2044,65 @@
     "url": "https://www.facebook.com/groups/294321197717407/",
     "reason": "Lỗi khi đăng bài: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[contenteditable=\"true\"][role=\"textbox\"]').last()\u001b[22m\n\u001b[2m    - locator resolved to <div tabindex=\"0\" role=\"textbox\" spellcheck=\"true\" contenteditable=\"true\" data-lexical-editor=\"true\" aria-label=\"Comment as Đảo Bánh Quy\" aria-placeholder=\"Comment as Đảo Bánh Quy\" data-interactable=\"|click||input||keydown|\" class=\"xzsf02u x1a2a7pz x1n2onr6 x14wi4xw notranslate\">…</div>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    54 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"__fb-light-mode x1qjc9v5 x9f619 x78zum5 xdt5ytf xl56j7k x1c4vz4f xg6iff7\">…</div> from <div>…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
     "blockedAt": "2026-12-25T01:01:00.183Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/382681722156233/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:38:31.943Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/779420889353214/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:38:40.480Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/1998300537017328/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:38:47.915Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/1428269280840112/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:38:55.223Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/237899992037591/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:39:02.515Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/951479900100399/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Copy of Quà tết tết đến 01 - 2.JPG",
+    "blockedAt": "2026-12-26T02:48:52.794Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/348339178264331/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:49:00.382Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/anvatvinhomesgrandparkhcm/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:56:02.711Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/815950433461287/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:56:13.066Z"
+  },
+  {
+    "name": "View group",
+    "url": "https://www.facebook.com/groups/166015773565047/",
+    "reason": "Lỗi khi đăng bài: Không tìm thấy ảnh:\nG:\\My Drive\\Ảnh icing tổng hợp\\automate\\Tet\\Copy of Copy of Copy of Quà tết tết đến 01 - 5.JPG",
+    "blockedAt": "2026-12-26T02:56:20.736Z"
   }
 ]
