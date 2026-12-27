@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "post:social": "tsx fbpost/post-social.ts"
+    "post:social": "tsx fbpost/post-social.ts both",
+    "post:instagram": "tsx fbpost/post-social.ts instagram",
+    "post:threads": "tsx fbpost/post-social.ts threads"
   },
   "keywords": [],
   "author": "",

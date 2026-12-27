@@ -1,31 +1,29 @@
-# Instagram + Threads — Đảo Bánh Quy
+# Instagram + Threads — Đảo Bánh Quy (Playwright)
 
-## Cách chạy
-- `fbpost\run-personal-profile-3-posts.bat`: đăng Facebook Page trước, sau đó đăng cùng bài lên Instagram + Threads.
-- `fbpost\run-social-post.bat`: retry riêng Instagram/Threads của bài Facebook Page gần nhất; nền tảng đã đăng sẽ được skip.
+## Chạy lần đầu
+1. Cài dependencies nếu máy chưa có: `npm install`.
+2. Copy `.env.example` thành `.env`.
+3. Chạy `fbpost\\login-instagram.bat`, đăng nhập đúng tài khoản Instagram Đảo Bánh Quy, quay lại terminal nhấn ENTER để lưu profile.
+4. Chạy `fbpost\\login-threads.bat`, đăng nhập đúng tài khoản Threads Đảo Bánh Quy, quay lại terminal nhấn ENTER.
+5. Sau khi hai profile được lưu, chạy `fbpost\\run-social-post.bat` để đăng Instagram + Threads.
 
-## Cấu hình
-Copy `.env.example` thành `.env`, sau đó điền:
-- `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`
-- `THREADS_ACCESS_TOKEN`
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+Có thể chạy riêng `run-instagram-post.bat` hoặc `run-threads-post.bat` để test/retry một nền tảng. Chạy riêng sẽ bỏ qua trạng thái cũ và thực hiện đăng mới; chỉ chạy `run-social-post.bat` (both) mới dùng state để tránh đăng trùng.
 
-`SHARED_MEDIA_CACHE_PATH` mặc định trỏ tới `C:\\Users\\ADMIN\\OneDrive\\Desktop\\autopost\\cloudinary-cache.csv`, cùng file cache với project Cung Hỷ. Nếu file cache nằm ở vị trí khác, sửa đường dẫn này trong `.env`.
+## Luồng đăng
+- Facebook Page workflow hiện tại giữ nguyên, không sửa.
+- Social lấy caption tiếng Việt, hashtag tiếng Việt và footer liên hệ từ `social-current-post.json`.
+- Ảnh được chọn ngẫu nhiên trực tiếp từ `imageFolder` của campaign hiện tại, không cần Cloudinary, không gọi Meta Graph API.
+- Instagram upload ảnh local qua giao diện web, đi qua Crop → Edit → caption → Share. Chỉ ghi nhận `posted` khi Instagram hiển thị xác nhận đã chia sẻ; tìm permalink là bước phụ, không làm đăng thành `failed`.
+- Threads mở composer, tìm Community bằng tối đa 5 từ khóa phổ thông; nếu có kết quả thì chọn ngẫu nhiên một Community, nếu không có thì đăng không gắn Community. Sau đó điền caption/ảnh và bấm Post. Chỉ ghi nhận thành công sau khi composer đóng và không thấy lỗi.
+- Nếu giao diện lỗi, cửa sổ browser được giữ mở và lưu screenshot trong `fbpost/logs`.
 
-## Ảnh
-Nguồn ảnh lấy từ `imageFolder` của campaign hiện tại trong `fbpost/campaigns/<campaign>.json`. Chỉ ảnh của bài Facebook Page vừa đăng được chuyển sang social. Ảnh được upload Cloudinary theo SHA-256; nếu đã có trong cache chung thì dùng lại link, không upload lại.
+## Cấu hình tài khoản
+- Hai profile browser tách riêng: `fbpost\\.browser-profile-instagram` và `fbpost\\.browser-profile-threads`.
+- `INSTAGRAM_USERNAME` trong `.env` là tùy chọn nhưng nên điền handle chính xác để xác minh không đăng nhầm tài khoản.
+- Không cần `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `THREADS_ACCESS_TOKEN` hoặc Cloudinary để đăng Instagram/Threads bằng Playwright. Có thể giữ các biến cũ trong `.env`; code Playwright không sử dụng chúng.
 
-## Nội dung
-Instagram/Threads dùng phần tiếng Việt, hashtag tiếng Việt và giữ nguyên footer Đảo Bánh Quy (điện thoại, Zalo, địa chỉ). Caption Facebook song ngữ không bị sửa. Threads tự rút gọn phần nội dung nếu vượt giới hạn nhưng giữ footer; nếu footer không vừa giới hạn thì dừng và báo lỗi, không tự cắt địa chỉ/số điện thoại.
-
-## An toàn chống đăng trùng
-Trạng thái social được lưu riêng trong `fbpost/data/social-posting-state.json`, khóa theo campaign + timestamp của bài Facebook Page vừa đăng. Khi retry, chỉ nền tảng chưa xác nhận đăng thành công mới được chạy lại.
-
-
-### Threads Topic Tag tự động
-
-Publisher tự chọn một `topic_tag` theo caption (ví dụ `Quatet`, `FortuneCookies`,
-`DecoratedCookies`, `BanhQuyHandmade`, `QuaTang`, `BanhQuy`) và gửi trên
-container CAROUSEL gốc. Mỗi bài chỉ có một Topic Tag. Nếu muốn cố định một tag
-cho campaign, thêm `"topicTag": "Quatet"` trong cấu hình
-`campaigns.<campaign>.threads`; cấu hình này sẽ được ưu tiên hơn tự nhận diện.
+## Chống đăng trùng
+- `social-posting-state.json` lưu trạng thái riêng Instagram/Threads theo batch Đảo Bánh Quy.
+- Chạy chung `both`: nền tảng đã có trạng thái `posted` hợp lệ sẽ được bỏ qua.
+- Chạy riêng `instagram` hoặc `threads`: bỏ qua trạng thái cũ, mở GUI và đăng mới. Cẩn thận không chạy riêng nếu bài đã đăng vì có thể tạo bài trùng.
+- Không xóa `.browser-profile-*`, `social-posting-state.json` hoặc `social-current-post.json` khi chưa sao lưu.
