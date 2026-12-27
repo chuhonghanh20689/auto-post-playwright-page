@@ -1,9 +1,9 @@
 import Groq from "groq-sdk";
 import * as fs from "fs";
 import * as path from "path";
-import dotenv from "dotenv";
+import { SHARED_CAPTIONS_DIR } from "./shared-caption-paths";
 
-dotenv.config();
+// Environment and shared caption path are initialized by shared-caption-paths.ts.
 
 /* =========================================================
    CONFIG
@@ -41,20 +41,10 @@ const CAMPAIGN_CONFIG_FILE = path.join(
 
 const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(__dirname, "..", "..", "campaigns");
 
-const OUTPUT_DIR = path.join(
-  __dirname,
-  "data"
-);
-
-const OUTPUT_FILE = path.join(
-  OUTPUT_DIR,
-  "captions.json"
-);
-
-const HISTORY_FILE = path.join(
-  OUTPUT_DIR,
-  "captions-history.json"
-);
+const OUTPUT_DIR = SHARED_CAPTIONS_DIR;
+const OUTPUT_FILE = path.join(OUTPUT_DIR, "current.json");
+const HISTORY_FILE = path.join(OUTPUT_DIR, "history.json");
+const CYCLE_STATE_FILE = path.resolve(__dirname, "..", "..", "campaign-state.json");
 
 /* =========================================================
    FOOTER
@@ -104,6 +94,7 @@ interface GeneratedCaption {
 
 interface SavedCaptions {
   campaign: string;
+  cycleStartedOn?: string;
   generatedAt: string;
   captions: GeneratedCaption[];
 }
@@ -843,8 +834,11 @@ function saveCaptions(
     );
   }
 
+  let cycleStartedOn: string | undefined;
+  try { cycleStartedOn = (JSON.parse(fs.readFileSync(CYCLE_STATE_FILE, "utf8")) as { startedOn?: string }).startedOn; } catch {}
   const output: SavedCaptions = {
     campaign: campaignId,
+    cycleStartedOn,
     generatedAt: new Date().toISOString(),
     captions
   };

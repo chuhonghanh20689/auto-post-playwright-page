@@ -1,6 +1,8 @@
 import { chromium, BrowserContext, Locator, Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
+import { createHash } from "crypto";
+import { SHARED_CURRENT_CAPTIONS_FILE } from "./shared-caption-paths";
 
 type Group = {
   name: string;
@@ -32,6 +34,9 @@ type BatchPost = {
 
 type DailyBatch = {
   createdAt: string;
+  captionsSource?: string;
+  captionsGeneratedAt?: string;
+  captionsFingerprint?: string;
   campaign: string;
   campaignName: string;
   imagesPerPost: number;
@@ -1095,6 +1100,36 @@ async function main(): Promise<void> {
   console.log(
     `🖼️ Ảnh / bài: ${batch.imagesPerPost}`
   );
+
+  /*
+   * 1b. VERIFY THE BATCH STILL MATCHES THE CURRENT SHARED CAPTIONS.
+   * A batch is a snapshot. Never publish it after current.json changes.
+   * This check runs before opening Facebook or posting anything.
+   */
+  console.log(`[CAPTIONS SOURCE] ${SHARED_CURRENT_CAPTIONS_FILE}`);
+  if (!fs.existsSync(SHARED_CURRENT_CAPTIONS_FILE)) {
+    throw new Error(`Không tìm thấy nguồn caption dùng chung: ${SHARED_CURRENT_CAPTIONS_FILE}`);
+  }
+  const currentCaptionsRaw = fs.readFileSync(SHARED_CURRENT_CAPTIONS_FILE, "utf8");
+  const currentCaptionsFingerprint = createHash("sha256").update(currentCaptionsRaw, "utf8").digest("hex");
+
+  if (!batch.captionsFingerprint || !batch.captionsGeneratedAt) {
+    throw new Error(
+      "daily-batch.json chưa lưu dấu vân tay của nguồn caption (batch cũ). Không đăng batch này. " +
+      "Hãy chạy prepare-daily-batch.ts để tạo batch mới từ current.json."
+    );
+  }
+
+  if (batch.captionsFingerprint !== currentCaptionsFingerprint) {
+    throw new Error(
+      "NGUỒN CAPTION ĐÃ THAY ĐỔI SAU KHI TẠO DAILY BATCH. Đã chặn đăng caption cũ. " +
+      `Batch được tạo từ: ${batch.captionsSource || "(không rõ)"}; generatedAt=${batch.captionsGeneratedAt}. ` +
+      `Nguồn hiện tại: ${SHARED_CURRENT_CAPTIONS_FILE}. Hãy chạy prepare-daily-batch.ts để tạo batch mới. ` +
+      "Tiến độ posting-state.json được giữ nguyên; batch mới sẽ tiếp tục từ groupIndex kế tiếp."
+    );
+  }
+
+  console.log("✅ Daily batch khớp fingerprint với current.json.");
 
   /*
    * 2. Validate batch MỚI

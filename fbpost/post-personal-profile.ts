@@ -1,6 +1,7 @@
 import { chromium, BrowserContext, Locator, Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
+import { SHARED_CURRENT_CAPTIONS_FILE } from "./shared-caption-paths";
 
 const FILE_VERSION = "PAGE_POST_V7_GLOBAL_NOT_NOW_DETECTION";
 
@@ -41,7 +42,7 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, "data");
 const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(ROOT, "..", "..", "campaigns");
 
-const CAPTIONS_FILE = path.join(DATA_DIR, "captions.json");
+const CAPTIONS_FILE = SHARED_CURRENT_CAPTIONS_FILE;
 const STATE_FILE = path.join(
   DATA_DIR,
   "page-posting-state.json"
@@ -1355,6 +1356,7 @@ async function main(): Promise<void> {
     `🎯 Campaign: ${campaign.name}`
   );
 
+  console.log(`[CAPTIONS SOURCE] ${CAPTIONS_FILE}`);
   const savedCaptions =
     readJson<SavedCaptions>(
       CAPTIONS_FILE

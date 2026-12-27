@@ -15,21 +15,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [1/3] Checking current campaign...
-
-for /f "delims=" %%A in ('node -e "const fs=require('fs'); const cfg=JSON.parse(fs.readFileSync('config/campaign-config.json','utf8')); const c=cfg.currentCampaign||cfg.campaign||cfg.current; let s='GENERATE'; try { const x=JSON.parse(fs.readFileSync('data/captions.json','utf8')); if(x.campaign===c && Array.isArray(x.captions) && x.captions.length>=25) s='SKIP'; } catch(e) {} console.log(s);"') do set CAPTION_STATUS=%%A
-
-if /i "%CAPTION_STATUS%"=="GENERATE" (
-    echo [CAMPAIGN CHANGED] Generating captions...
-    call npx.cmd tsx generate-captions.ts
-    if errorlevel 1 (
-        echo [ERROR] Caption generation failed.
-        exit /b 1
-    )
-    echo [OK] Captions generated.
-) else (
-    echo [OK] Captions already match current campaign.
+echo [1/3] Checking shared captions (generate once per 4-day cycle)...
+call npx.cmd tsx ensure-shared-captions.ts
+if errorlevel 1 (
+    echo [ERROR] Shared caption check/generation failed.
+    exit /b 1
 )
+echo [OK] Shared caption set is ready.
 
 echo.
 echo [2/3] Posting ONE Facebook Page post...

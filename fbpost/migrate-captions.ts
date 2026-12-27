@@ -1,158 +1,21 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import { SHARED_CURRENT_CAPTIONS_FILE } from "./shared-caption-paths";
 
-type Caption = {
-  keyword: string;
-  content: string;
-  hashtags: string[];
-  fullCaption: string;
-};
+type CaptionStore = { campaign?: string; generatedAt?: string; captions?: unknown[] };
 
-type CampaignConfig = {
-  currentCampaign: string;
-};
-
-type CaptionStore = {
-  campaign: string;
-  generatedAt: string;
-  captions: Caption[];
-};
-
-const ROOT = __dirname;
-const CONFIG_FILE = path.join(
-  ROOT,
-  "config",
-  "campaign-config.json"
-);
-const CAPTIONS_FILE = path.join(
-  ROOT,
-  "data",
-  "captions.json"
-);
-
-function readJson<T>(file: string): T {
-  if (!fs.existsSync(file)) {
-    throw new Error(
-      `Không tìm thấy file:\n${file}`
-    );
-  }
-
-  return JSON.parse(
-    fs.readFileSync(file, "utf8")
-  ) as T;
-}
-
+// Legacy local fbpost/data/captions.json is intentionally no longer used.
+// This utility only validates the one shared source; it never copies or generates captions.
 function main(): void {
-  const config =
-    readJson<CampaignConfig>(
-      CONFIG_FILE
-    );
-
-  const currentCampaign =
-    config.currentCampaign?.trim();
-
-  if (!currentCampaign) {
-    throw new Error(
-      "campaign-config.json không có currentCampaign."
-    );
+  if (!fs.existsSync(SHARED_CURRENT_CAPTIONS_FILE)) {
+    throw new Error(`Không tìm thấy nguồn caption dùng chung: ${SHARED_CURRENT_CAPTIONS_FILE}`);
   }
-
-  const raw =
-    readJson<unknown>(
-      CAPTIONS_FILE
-    );
-
-  /*
-   * Nếu captions.json đã ở format mới,
-   * không làm gì thêm.
-   */
-  if (
-    raw &&
-    !Array.isArray(raw) &&
-    typeof raw === "object" &&
-    "campaign" in raw &&
-    "captions" in raw
-  ) {
-    const store =
-      raw as CaptionStore;
-
-    console.log(
-      `✅ captions.json đã ở format mới: campaign=${store.campaign}`
-    );
-
-    if (
-      store.campaign !==
-      currentCampaign
-    ) {
-      console.log(
-        `⚠️ Campaign hiện tại=${currentCampaign}, ` +
-        `nhưng captions.json=${store.campaign}.`
-      );
-    }
-
-    return;
+  const store = JSON.parse(fs.readFileSync(SHARED_CURRENT_CAPTIONS_FILE, "utf8")) as CaptionStore;
+  if (!Array.isArray(store.captions) || store.captions.length < 25) {
+    throw new Error("captions/current.json phải có ít nhất 25 caption hợp lệ.");
   }
-
-  /*
-   * Legacy format: captions.json là mảng caption.
-   *
-   * Đây chỉ là bước migrate metadata, KHÔNG gọi Gemini.
-   */
-  if (!Array.isArray(raw)) {
-    throw new Error(
-      "captions.json không phải mảng caption hợp lệ."
-    );
-  }
-
-  const captions =
-    raw as Caption[];
-
-  if (captions.length < 25) {
-    throw new Error(
-      `captions.json chỉ có ${captions.length} caption; cần ít nhất 25.`
-    );
-  }
-
-  const store: CaptionStore = {
-    campaign: currentCampaign,
-    generatedAt:
-      new Date().toISOString(),
-    captions,
-  };
-
-  fs.writeFileSync(
-    CAPTIONS_FILE,
-    JSON.stringify(
-      store,
-      null,
-      2
-    ),
-    "utf8"
-  );
-
-  console.log(
-    "\n✅ Đã migrate captions.json mà KHÔNG gọi Gemini."
-  );
-
-  console.log(
-    `🎯 Campaign: ${currentCampaign}`
-  );
-
-  console.log(
-    `📝 Caption: ${captions.length}`
-  );
-
-  console.log(
-    `📄 File: ${CAPTIONS_FILE}`
-  );
+  console.log(`[SHARED CAPTIONS] OK: ${store.campaign || "unknown campaign"}; ${store.captions.length} captions`);
+  console.log(`[SHARED CAPTIONS] ${SHARED_CURRENT_CAPTIONS_FILE}`);
+  console.log("Không đọc/ghi fbpost/data/captions.json.");
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(
-    "\n❌ Lỗi:\n"
-  );
-  console.error(error);
-  process.exit(1);
-}
+try { main(); } catch (error) { console.error("[CAPTIONS VALIDATION ERROR]", error); process.exit(1); }

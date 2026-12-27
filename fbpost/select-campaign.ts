@@ -10,7 +10,7 @@ type RotationState = { campaign: string; startedOn: string; endsOn: string; sele
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(__dirname, "..", "..", "campaigns");
 const CONFIG_FILE = path.join(__dirname, "config", "campaign-config.json");
-const STATE_FILE = path.join(__dirname, "data", "campaign-rotation-state.json");
+const STATE_FILE = path.resolve(__dirname, "..", "..", "campaign-state.json");
 const CALENDAR_FILE = process.env.SHARED_CAMPAIGN_CALENDAR?.trim() || path.resolve(__dirname, "..", "..", "campaign-calendar.json");
 const CUTOFF_FILE = process.env.SHARED_CAMPAIGN_CUTOFF?.trim() || path.resolve(__dirname, "..", "..", "campaign-cutoff.json");
 function readJson<T>(file: string): T { return JSON.parse(fs.readFileSync(file, "utf8")) as T; }
