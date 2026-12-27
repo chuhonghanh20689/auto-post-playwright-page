@@ -39,10 +39,7 @@ const CAMPAIGN_CONFIG_FILE = path.join(
   "campaign-config.json"
 );
 
-const CAMPAIGNS_DIR = path.join(
-  __dirname,
-  "campaigns"
-);
+const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(__dirname, "..", "..", "campaigns");
 
 const OUTPUT_DIR = path.join(
   __dirname,

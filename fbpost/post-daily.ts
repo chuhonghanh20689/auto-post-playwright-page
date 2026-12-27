@@ -579,36 +579,125 @@ async function fillCaption(
  * để đóng dropdown; Escape là fallback.
  */
 async function dismissComposerSuggestions(
-  page: Page
+  page: Page,
+  waitForMs = 1_800
 ): Promise<void> {
+  // Facebook CTA popup: "Speak to/with people directly" with Not now / Add Button.
+  // It may not be exposed as a role=dialog, so detect by visible page text.
+  const deadline = Date.now() + waitForMs;
+
+  while (Date.now() < deadline) {
+    const bodyText = (
+      await page.locator("body").innerText().catch(() => "")
+    ).toLowerCase();
+
+    const isCtaPopup =
+      /speak (?:to|with) people directly/i.test(bodyText) &&
+      /not now/i.test(bodyText) &&
+      /(add button|call now)/i.test(bodyText);
+
+    if (!isCtaPopup) {
+      await page.waitForTimeout(250);
+      continue;
+    }
+
+    console.log(
+      "ℹ️ Đã nhận diện popup CTA 'Speak to/with people directly'; đang click Not now..."
+    );
+
+    const notNowCandidates = [
+      page.getByRole("button", { name: /^Not now$/i }).last(),
+      page.getByText("Not now", { exact: true }).last(),
+      page.locator('[role="button"]').filter({ hasText: /^Not now$/i }).last(),
+    ];
+
+    let clicked = false;
+    for (const candidate of notNowCandidates) {
+      if (!(await candidate.isVisible().catch(() => false))) continue;
+      try {
+        await candidate.scrollIntoViewIfNeeded({ timeout: 2_000 }).catch(() => {});
+        await candidate.click({ timeout: 4_000, force: true });
+        clicked = true;
+        break;
+      } catch {
+        // Try the next locator form.
+      }
+    }
+
+    if (clicked) {
+      const closeDeadline = Date.now() + 4_000;
+      while (Date.now() < closeDeadline) {
+        const remaining = (
+          await page.locator("body").innerText().catch(() => "")
+        ).toLowerCase();
+        const stillOpen =
+          /speak (?:to|with) people directly/i.test(remaining) &&
+          /not now/i.test(remaining) &&
+          /(add button|call now)/i.test(remaining);
+        if (!stillOpen) {
+          console.log("✅ Đã click Not now và popup CTA đã đóng.");
+          return;
+        }
+        await page.waitForTimeout(250);
+      }
+    }
+
+    // Only use close/Escape after the specific CTA popup has been identified.
+    const closeCandidates = [
+      page.getByRole("button", { name: /close/i }).last(),
+      page.locator('[aria-label="Close"]').last(),
+      page.locator('[aria-label="Close dialog"]').last(),
+      page.locator('[aria-label*="Đóng"]').last(),
+    ];
+
+    for (const close of closeCandidates) {
+      if (!(await close.isVisible().catch(() => false))) continue;
+      try {
+        await close.click({ timeout: 2_500, force: true });
+        await page.waitForTimeout(500);
+        const afterClose = (
+          await page.locator("body").innerText().catch(() => "")
+        ).toLowerCase();
+        if (!/speak (?:to|with) people directly/i.test(afterClose)) {
+          console.log("✅ Popup CTA đã đóng bằng nút Close.");
+          return;
+        }
+      } catch {
+        // Try next close locator.
+      }
+    }
+
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(500);
+    const finalText = (
+      await page.locator("body").innerText().catch(() => "")
+    ).toLowerCase();
+    if (!/speak (?:to|with) people directly/i.test(finalText)) {
+      console.log("✅ Popup CTA đã đóng.");
+      return;
+    }
+
+    throw new Error(
+      "Đã nhận diện popup CTA nhưng Facebook không đóng popup sau khi click Not now."
+    );
+  }
+
+  // Existing composer suggestion dropdown handling (not the CTA popup).
   const titleCandidates = [
-    page.getByText(
-      "Create post",
-      { exact: true }
-    ).last(),
-    page.getByText(
-      "Tạo bài viết",
-      { exact: true }
-    ).last(),
+    page.getByText("Create post", { exact: true }).last(),
+    page.getByText("Tạo bài viết", { exact: true }).last(),
   ];
 
   for (const locator of titleCandidates) {
-    if (
-      await locator
-        .isVisible()
-        .catch(() => false)
-    ) {
+    if (await locator.isVisible().catch(() => false)) {
       await locator.click().catch(() => {});
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(500);
       return;
     }
   }
 
-  await page.keyboard
-    .press("Escape")
-    .catch(() => {});
-
-  await page.waitForTimeout(600);
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(500);
 }
 
 /* ============================================================
@@ -925,6 +1014,9 @@ async function postOne(
     page,
     item.images
   );
+
+  // Facebook can also show the CTA suggestion after media has finished uploading.
+  await dismissComposerSuggestions(page, 1_200);
 
   /*
    * 6. Dừng ở test mode

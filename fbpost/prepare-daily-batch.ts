@@ -70,7 +70,7 @@ type PostingState = {
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, "data");
-const CAMPAIGNS_DIR = path.join(ROOT, "campaigns");
+const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(ROOT, "..", "..", "campaigns");
 
 const GROUPS_FILE = path.join(DATA_DIR, "groups.json");
 const BLOCKED_GROUPS_FILE = path.join(

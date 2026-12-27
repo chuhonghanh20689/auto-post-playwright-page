@@ -39,7 +39,7 @@ type PagePostingState = {
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, "data");
-const CAMPAIGNS_DIR = path.join(ROOT, "campaigns");
+const CAMPAIGNS_DIR = process.env.SHARED_CAMPAIGNS_DIR?.trim() || path.resolve(ROOT, "..", "..", "campaigns");
 
 const CAPTIONS_FILE = path.join(DATA_DIR, "captions.json");
 const STATE_FILE = path.join(
@@ -591,7 +591,7 @@ async function dismissComposerSuggestions(
       .toLowerCase();
 
     const isKnownCtaSuggestion =
-      /speak with people directly/i.test(bodyText) &&
+      /speak (?:to|with) people directly/i.test(bodyText) &&
       /add button/i.test(bodyText) &&
       /not now/i.test(bodyText);
 
@@ -601,7 +601,7 @@ async function dismissComposerSuggestions(
     }
 
     console.log(
-      "ℹ️ Đã nhận diện popup 'Speak with people directly'; đang click Not now..."
+      "ℹ️ Đã nhận diện popup 'Speak to/with people directly'; đang click Not now..."
     );
 
     const notNowCandidates = [
@@ -638,7 +638,7 @@ async function dismissComposerSuggestions(
         ).toLowerCase();
 
         const popupStillPresent =
-          /speak with people directly/i.test(remainingText) &&
+          /speak (?:to|with) people directly/i.test(remainingText) &&
           /add button/i.test(remainingText) &&
           /not now/i.test(remainingText);
 
@@ -666,7 +666,7 @@ async function dismissComposerSuggestions(
         const afterClose = (
           await page.locator("body").innerText().catch(() => "")
         ).toLowerCase();
-        if (!/speak with people directly/i.test(afterClose)) {
+        if (!/speak (?:to|with) people directly/i.test(afterClose)) {
           console.log("✅ Popup CTA đã đóng bằng nút Close.");
           return;
         }
@@ -682,7 +682,7 @@ async function dismissComposerSuggestions(
       await page.locator("body").innerText().catch(() => "")
     ).toLowerCase();
 
-    if (!/speak with people directly/i.test(finalText)) {
+    if (!/speak (?:to|with) people directly/i.test(finalText)) {
       console.log("✅ Popup CTA đã đóng.");
       return;
     }

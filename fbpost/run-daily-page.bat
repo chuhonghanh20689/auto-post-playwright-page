@@ -21,6 +21,16 @@ cd /d "%~dp0.."
 
 if not exist "fbpost\logs" mkdir "fbpost\logs"
 
+echo.
+echo [0/4] Selecting campaign from shared monthly calendar...
+call npx.cmd tsx fbpost\select-campaign.ts
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Could not select campaign from shared campaign-calendar.json.
+    echo Check the shared calendar in the autopost folder.
+    exit /b 1
+)
+
 set LOG_FILE=fbpost\logs\daily-%date:~10,4%-%date:~4,2%-%date:~7,2%.log
 
 echo.

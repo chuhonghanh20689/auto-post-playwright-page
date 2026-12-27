@@ -75,7 +75,7 @@ export function buildDaoVietnameseCaption(fullCaption: string, content?: string,
 function resolveBatchImage(filePath: string, campaign: string): string | null {
   if (fs.existsSync(filePath)) return path.resolve(filePath);
 
-  const campaignFile = rootPath("campaigns", `${campaign}.json`);
+  const campaignFile = path.resolve(__dirname, "..", "..", "campaigns", `${campaign}.json`);
   if (!fs.existsSync(campaignFile)) return null;
 
   try {
@@ -106,7 +106,7 @@ function resolveBatchImage(filePath: string, campaign: string): string | null {
  * carousel complete without modifying daily-batch.json or Facebook behavior.
  */
 function getCampaignImageFiles(campaign: string): string[] {
-  const campaignFile = rootPath("campaigns", `${campaign}.json`);
+  const campaignFile = path.resolve(__dirname, "..", "..", "campaigns", `${campaign}.json`);
   if (!fs.existsSync(campaignFile)) return [];
 
   try {
@@ -163,11 +163,11 @@ async function main(): Promise<void> {
   if (!campaignImages.length) {
     throw new Error(
       `Không tìm thấy ảnh local trong imageFolder của campaign '${batch.campaign}'. ` +
-      `Kiểm tra đường dẫn trong fbpost/campaigns/${batch.campaign}.json. Chưa mở composer và chưa đăng bài.`
+      `Kiểm tra đường dẫn trong campaigns/${batch.campaign}.json. Chưa mở composer và chưa đăng bài.`
     );
   }
 
-  const campaignConfigPath = rootPath("campaigns", `${batch.campaign}.json`);
+  const campaignConfigPath = path.resolve(__dirname, "..", "..", "campaigns", `${batch.campaign}.json`);
   let configuredImageCount = 0;
   if (fs.existsSync(campaignConfigPath)) {
     try {
