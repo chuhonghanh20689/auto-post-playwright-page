@@ -276,7 +276,7 @@ async function main(): Promise<void> {
   if (runThreads && threadsEnabled && (!useStateGuard || state.threads.status !== "posted")) {
     try {
       console.log("Threads: mở giao diện web bằng Playwright...");
-      const permalink = await publishWithPlaywright("threads", imageFiles, socialCaption + (config.threads?.captionSuffix || ""));
+      const permalink = await publishWithPlaywright("threads", imageFiles, socialCaption + (config.threads?.captionSuffix || ""), batch.campaign);
       state.threads = result("posted", undefined, `playwright-${Date.now()}`, permalink);
       save();
       console.log("✅ Threads: thao tác Post hoàn tất trên giao diện web.");
